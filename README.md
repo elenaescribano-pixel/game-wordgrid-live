@@ -18,11 +18,11 @@ This repository is a portfolio project: a deterministic TypeScript game engine, 
 
 ## Features
 
-- Deterministic 5×5 boards from room code, round number, and word pack
+- 5×5 boards that do not repeat a word until the pack runs out
 - Full round state machine: clues, reveals, turn switches, hazard loss, win detection, undo, and new rounds
-- Live rooms over WebSockets, plus a clearly marked local fallback
+- Live rooms over WebSockets, with automatic reconnection to the same seat, plus a clearly marked local mode
 - Spymaster view with an accidental-peek confirmation and colorblind symbols
-- Four built-in packs and an in-app Pack Studio with JSON import/export
+- Four built-in packs and an in-app Pack Studio with JSON import/export, accents included
 - Print-ready A4 PDF decks at Mini Euro card size, including backs, crop marks, sample keys, and a rules sheet
 
 ## Architecture
@@ -39,7 +39,19 @@ flowchart LR
   Studio --> PDF[A4 PDF exporter]
 ```
 
-The shared engine is pure and deterministic. The server owns room state and redacts unrevealed cards for operatives. Spymasters receive the key only after they confirm the peek modal. If the socket cannot connect, the client runs the same engine locally.
+The shared engine is a pure state machine. In a live room the server owns the state and runs every move.
+
+### Keeping the key secret
+
+The first version dealt the whole board, key included, from a seed built out of the room code, round, and pack. The server hid unrevealed cards, but every client had the same generator and the same inputs, so any player could rebuild the key.
+
+Now only the words come from that public seed. The server shuffles the key with a cryptographic random source and never sends it to operatives. A spymaster who opens the key stays spymaster until the next round. `tests/rooms.test.ts` covers both.
+
+This does not stop someone from joining a second time from another device to look at the key. That would need accounts, which a party game does not justify.
+
+### Dropped connections
+
+Each player gets a private seat token when they join. If the phone sleeps or the page reloads, the client reconnects with backoff and takes the same team and role back. Seats are held for 30 minutes. Rooms live in memory, so restarting the server closes them.
 
 ## Tech stack
 
@@ -67,6 +79,16 @@ npm start
 
 The production server serves the built client and the WebSocket endpoint on port `8787`.
 
+## Deploy
+
+The app needs one Node process that accepts WebSockets, so a static host is not enough. `render.yaml` sets it up on [Render](https://render.com): create a new Blueprint and pick this repository. Any host that runs `npm run build` and `npm start` and sets `PORT` works too.
+
+## Private packs
+
+Packs with private jokes should not be committed. Import the JSON file in Pack Studio, select it for the next room, and create the room. The pack stays in the host's browser and in the server's memory while the room is open. Other players only receive the 25 words on the board.
+
+`private-packs/` and `*.private.json` are ignored by Git.
+
 ## Scripts
 
 | Command | Purpose |
@@ -84,7 +106,7 @@ The production server serves the built client and the WebSocket endpoint on port
 npm test
 ```
 
-The suite covers seeded board generation, clue validation, turn flow, hazard and win conditions, undo, pack validation, and room synchronization.
+The suite covers board dealing, clue validation, turn flow, hazard and win conditions, undo, pack validation, room permissions, and reconnection. `tests/server.test.ts` starts the real server and plays over WebSockets.
 
 ## Project layout
 
@@ -92,8 +114,12 @@ The suite covers seeded board generation, clue validation, turn flow, hazard and
 shared/     Deterministic engine, packs, and protocol types
 server/     Express + WebSocket room server
 src/        React client, Pack Studio, and PDF export
-tests/      Vitest coverage for engine, packs, and rooms
+tests/      Vitest coverage for engine, packs, rooms, and the live server
 ```
+
+## How it was built
+
+Idea, game design, and direction by Elena Escribano. The code was written with AI coding assistants (Cursor and Claude).
 
 ## License
 

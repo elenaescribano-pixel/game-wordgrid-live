@@ -13,3 +13,7 @@ test-results
 .idea
 .vscode
 *.tsbuildinfo
+
+# Word packs with private jokes. Import them in Pack Studio instead of committing them.
+private-packs/
+*.private.json
