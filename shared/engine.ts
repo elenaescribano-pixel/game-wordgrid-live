@@ -1,5 +1,5 @@
 import { generateBoard, remainingForTeam } from "./board";
-import { normalizeWord } from "./packs";
+import { WORD_CHARS, foldAccents, normalizeWord } from "./packs";
 import type { Clue, GameSnapshot, GameState, LogEntry, Team, WordPack } from "./types";
 import { MAX_UNDO } from "./types";
 
@@ -59,8 +59,13 @@ function fail(state: GameState, error: string): EngineResult {
   return { ok: false, state, error };
 }
 
-export function createGame(roomCode: string, pack: WordPack, round = 1): GameState {
-  const board = generateBoard(roomCode, round, pack.id, pack.words);
+export function createGame(
+  roomCode: string,
+  pack: WordPack,
+  round = 1,
+  keyRandom?: () => number,
+): GameState {
+  const board = generateBoard(roomCode, round, pack.id, pack.words, keyRandom);
   const remaining = {
     red: remainingForTeam(board.cards, "red"),
     blue: remainingForTeam(board.cards, "blue"),
@@ -90,19 +95,21 @@ export function createGame(roomCode: string, pack: WordPack, round = 1): GameSta
   };
 }
 
+const CLUE_PATTERN = new RegExp(`^[${WORD_CHARS}][${WORD_CHARS}'-]*$`);
+
 export function validateClue(state: GameState, word: string, count: number): string | null {
   const clue = normalizeWord(word);
   if (!clue) return "Enter a clue word.";
   if (/\s/.test(clue)) return "A clue must be a single word.";
   if (clue.length > 24) return "Clue must be 24 characters or fewer.";
-  if (!/^[A-Z0-9][A-Z0-9'-]*$/.test(clue)) {
+  if (!CLUE_PATTERN.test(clue)) {
     return "Clue may only contain letters, numbers, apostrophes, and hyphens.";
   }
   if (!Number.isInteger(count) || count < 0 || count > 9) {
     return "Clue number must be an integer from 0 to 9.";
   }
-  const boardWords = new Set(state.cards.map((card) => card.word));
-  if (boardWords.has(clue)) return "Clue cannot be a word currently on the board.";
+  const boardWords = new Set(state.cards.map((card) => foldAccents(card.word)));
+  if (boardWords.has(foldAccents(clue))) return "Clue cannot be a word currently on the board.";
   return null;
 }
 
@@ -225,8 +232,8 @@ export function undo(state: GameState): EngineResult {
   };
 }
 
-export function newRound(state: GameState, pack: WordPack): EngineResult {
-  const next = createGame(state.roomCode, pack, state.round + 1);
+export function newRound(state: GameState, pack: WordPack, keyRandom?: () => number): EngineResult {
+  const next = createGame(state.roomCode, pack, state.round + 1, keyRandom);
   return {
     ok: true,
     state: {
