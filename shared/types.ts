@@ -3,6 +3,7 @@ export type CardKind = Team | "neutral" | "hazard";
 export type Role = "operative" | "spymaster";
 export type Phase = "clue" | "guess" | "ended";
 export type ConnectionMode = "live" | "local";
+export type JoinResult = "ok" | "rejected" | "offline";
 
 export interface Card {
   index: number;
@@ -58,11 +59,14 @@ export interface PlayerPresence {
   team: Team | null;
   role: Role;
   connected: boolean;
+  host: boolean;
 }
 
 export type ClientMessage =
   | { type: "create"; name: string; pack: WordPack }
   | { type: "join"; roomCode: string; name: string }
+  | { type: "rejoin"; roomCode: string; token: string }
+  | { type: "leave" }
   | { type: "setIdentity"; name: string; team: Team | null; role: Role }
   | { type: "submitClue"; word: string; count: number }
   | { type: "reveal"; index: number }
@@ -77,10 +81,13 @@ export type ServerMessage =
       type: "welcome";
       playerId: string;
       roomCode: string;
+      /** Private to this player. Lets them take their seat back after a dropped connection. */
+      token: string;
       state: GameState;
       players: PlayerPresence[];
+      peek: boolean;
     }
-  | { type: "state"; state: GameState; players: PlayerPresence[] }
+  | { type: "state"; state: GameState; players: PlayerPresence[]; peek: boolean }
   | { type: "error"; message: string };
 
 export const BOARD_SIZE = 25;

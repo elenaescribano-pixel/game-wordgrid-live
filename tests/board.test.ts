@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countKinds, generateBoard } from "../shared/board";
+import { countKinds, dealWords, generateBoard } from "../shared/board";
 import { BUILTIN_PACKS } from "../shared/packs";
 
 describe("seeded board generation", () => {
@@ -20,6 +20,19 @@ describe("seeded board generation", () => {
     const otherRoom = generateBoard("MOON", 1, pack.id, pack.words);
     expect(nextRound.cards.map((card) => card.word).join()).not.toBe(base.cards.map((card) => card.word).join());
     expect(otherRoom.seed).not.toBe(base.seed);
+  });
+
+  it("does not repeat a word until the pack runs out", () => {
+    const seen = [1, 2, 3].flatMap((round) => dealWords("KITE", round, pack.id, pack.words));
+    expect(new Set(seen).size).toBe(75);
+  });
+
+  it("never repeats a word from one round to the next, even after a reshuffle", () => {
+    for (let round = 1; round <= 30; round += 1) {
+      const current = new Set(dealWords("KITE", round, pack.id, pack.words));
+      const next = dealWords("KITE", round + 1, pack.id, pack.words);
+      expect(next.filter((word) => current.has(word))).toEqual([]);
+    }
   });
 
   it("deals 25 unique words with a 9/8/7/1 key", () => {

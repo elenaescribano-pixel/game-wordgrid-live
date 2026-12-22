@@ -14,7 +14,7 @@ export function PeekModal({
         <h2 className="display text-4xl">Spymaster view</h2>
         <p className="mt-3 text-base leading-relaxed">
           This reveals the hidden key for the current board. Operatives should look away before you
-          continue.
+          continue. In a live room you then stay spymaster until the next round.
         </p>
         <div className="mt-6 flex justify-end gap-3">
           <button className="rounded-xl border-2 border-[var(--ink)] px-4 py-2 font-bold" onClick={onCancel}>

@@ -49,7 +49,13 @@ function TopBar() {
         <Link className="rounded-full border-2 border-[var(--ink)] bg-white px-3 py-1" to="/studio">
           Pack Studio
         </Link>
-        {session.state && <ConnectionBadge mode={session.mode} connected={session.connected} />}
+        {session.state && (
+          <ConnectionBadge
+            mode={session.mode}
+            connected={session.connected}
+            reconnecting={session.reconnecting}
+          />
+        )}
       </nav>
     </header>
   );
@@ -62,25 +68,41 @@ function HomePage() {
   const [roomCode, setRoomCode] = useState(params.get("room") ?? "");
   const [packId, setPackId] = useState(loadSelectedPackId());
   const [busy, setBusy] = useState(false);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [offlineCode, setOfflineCode] = useState<string | null>(null);
+  const session = useSession();
   const packs = allPacks();
+  const error = codeError ?? session.error;
 
   async function create() {
     setBusy(true);
     savePlayerName(name);
     saveSelectedPackId(packId);
-    await gameSession.createRoom(name || "Player", findPack(packId));
+    setCodeError(null);
+    const result = await gameSession.createRoom(name || "Player", findPack(packId));
     setBusy(false);
-    navigate("/play");
+    if (result === "ok") navigate("/play");
   }
 
   async function join() {
     const code = normalizeRoomCode(roomCode);
-    if (!isValidRoomCode(code)) return;
+    setCodeError(null);
+    setOfflineCode(null);
+    if (!isValidRoomCode(code)) {
+      setCodeError("Room codes have 4 to 8 letters and numbers.");
+      return;
+    }
     setBusy(true);
     savePlayerName(name);
     saveSelectedPackId(packId);
-    await gameSession.joinRoom(code, name || "Player", findPack(packId));
+    const result = await gameSession.joinRoom(code, name || "Player");
     setBusy(false);
+    if (result === "ok") navigate("/play");
+    if (result === "offline") setOfflineCode(code);
+  }
+
+  function playLocally(code: string) {
+    gameSession.playLocally(code, name || "Player", findPack(packId));
     navigate("/play");
   }
 
@@ -141,6 +163,25 @@ function HomePage() {
               </button>
             </div>
           </div>
+          {error && (
+            <p role="alert" className="font-bold text-[var(--red-deep)]">
+              {error}
+            </p>
+          )}
+          {offlineCode && (
+            <div role="alert" className="grid gap-2 rounded-xl border-2 border-[var(--ink)] bg-[#f7e7b0] p-3">
+              <p>
+                <strong>The live server is not answering.</strong> Try again in a moment, or play on this device
+                only. A local board will not match a live room.
+              </p>
+              <button
+                className="justify-self-start rounded-xl border-2 border-[var(--ink)] bg-white px-4 py-2 font-bold"
+                onClick={() => playLocally(offlineCode)}
+              >
+                Play locally with code {offlineCode}
+              </button>
+            </div>
+          )}
         </div>
       </section>
       <aside className="card-face rounded-3xl p-6">
@@ -154,8 +195,8 @@ function HomePage() {
           ))}
         </ul>
         <p className="mt-6 text-sm leading-relaxed">
-          If the live server is unavailable, the same room code still deals a deterministic local
-          board for pass-and-play.
+          If the live server is unavailable, you can still play locally. Devices that use the same room
+          code and pack deal the same local board.
         </p>
       </aside>
     </main>
@@ -169,16 +210,27 @@ function GamePage() {
   const [count, setCount] = useState(1);
   const [peekOpen, setPeekOpen] = useState(false);
   const [packId, setPackId] = useState(loadSelectedPackId());
+  const hasGame = Boolean(session.state);
 
   useEffect(() => {
-    if (!session.state) navigate("/");
-  }, [session.state, navigate]);
+    if (hasGame) return;
+    let active = true;
+    void gameSession.resume().then((resumed) => {
+      if (active && !resumed) navigate("/");
+    });
+    return () => {
+      active = false;
+    };
+  }, [hasGame, navigate]);
 
-  if (!session.state) return null;
+  if (!session.state) return <p className="card-face rounded-2xl p-4 font-bold">Taking your seat back…</p>;
   const state = session.state;
   const shareUrl = `${window.location.origin}/?room=${session.roomCode}`;
   const myTurn = session.team === state.currentTeam;
   const canGuess = myTurn && session.role === "operative" && state.phase === "guess";
+  const isHost = session.players.some((player) => player.id === session.playerId && player.host);
+  const canDeal = isHost || (state.phase === "ended" && session.team !== null);
+  const dealHint = canDeal ? undefined : "Only the host can deal again before the round ends.";
   const canClue = myTurn && session.role === "spymaster" && state.phase === "clue";
 
   return (
@@ -284,7 +336,9 @@ function GamePage() {
               Undo
             </button>
             <button
-              className="rounded-xl border-2 border-[var(--ink)] bg-white px-3 py-2 font-bold"
+              className="rounded-xl border-2 border-[var(--ink)] bg-white px-3 py-2 font-bold disabled:opacity-50"
+              disabled={!canDeal}
+              title={dealHint}
               onClick={() => gameSession.startNewRound()}
             >
               New round
@@ -337,7 +391,9 @@ function GamePage() {
               </select>
               <button
                 type="button"
-                className="rounded-xl border-2 border-[var(--ink)] bg-white px-3 py-2 font-bold"
+                className="rounded-xl border-2 border-[var(--ink)] bg-white px-3 py-2 font-bold disabled:opacity-50"
+                disabled={!canDeal}
+                title={dealHint}
                 onClick={() => {
                   saveSelectedPackId(packId);
                   gameSession.setPack(findPack(packId));
@@ -357,6 +413,7 @@ function GamePage() {
                   <span className="font-bold">
                     {player.name}
                     {player.id === session.playerId ? " (you)" : ""}
+                    {player.host ? " · host" : ""}
                   </span>
                   <span>
                     {player.connected ? "online" : "away"} · {player.team ?? "no team"} · {player.role}

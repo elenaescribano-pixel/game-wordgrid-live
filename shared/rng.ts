@@ -29,6 +29,11 @@ export function shuffleInPlace<T>(items: T[], random: () => number): T[] {
   return items;
 }
 
+/** Unpredictable floats in [0, 1), for anything a player must not be able to recompute. */
+export function secureRandom(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0]! / 4294967296;
+}
+
 export function seedFromRoom(roomCode: string, round: number, packId: string, words: string[]): number {
   const fingerprint = words.map((word) => word.trim().toUpperCase()).join("|");
   return hashString(`${roomCode.trim().toUpperCase()}::${round}::${packId}::${fingerprint}`);

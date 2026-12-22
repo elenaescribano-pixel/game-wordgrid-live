@@ -77,8 +77,17 @@ export const BUILTIN_PACKS: WordPack[] = [
   },
 ];
 
+/** Uppercase letters and digits, with the accented Latin letters the PDF fonts can also draw. */
+export const WORD_CHARS = "A-Z0-9À-ÖØ-ÞŒŠŸŽ";
+const WORD_PATTERN = new RegExp(`^[${WORD_CHARS}][${WORD_CHARS} '&-]*$`);
+
 export function normalizeWord(word: string): string {
-  return word.trim().replace(/\s+/g, " ").toUpperCase();
+  return word.normalize("NFC").trim().replace(/\s+/g, " ").replace(/[‘’]/g, "'").toUpperCase();
+}
+
+/** MALASAÑA and MALASANA count as the same clue. */
+export function foldAccents(word: string): string {
+  return word.normalize("NFD").replace(/\p{Diacritic}/gu, "");
 }
 
 export function uniqueNormalizedWords(words: string[]): string[] {
@@ -125,9 +134,9 @@ export function validatePack(input: { name?: string; words?: unknown }): PackVal
     errors.push("Each word must be 24 characters or fewer.");
   }
 
-  const invalid = words.filter((word) => !/^[A-Z0-9][A-Z0-9 '&-]*$/.test(word));
+  const invalid = words.filter((word) => !WORD_PATTERN.test(word));
   if (invalid.length > 0) {
-    errors.push("Words may only contain letters, numbers, spaces, apostrophes, and hyphens.");
+    errors.push("Words may only contain letters, numbers, spaces, apostrophes, ampersands, and hyphens.");
   }
 
   return { ok: errors.length === 0, words, errors };

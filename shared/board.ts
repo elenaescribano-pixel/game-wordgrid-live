@@ -15,11 +15,37 @@ export interface GeneratedBoard {
   seed: number;
 }
 
+/**
+ * Deals words from a shuffled deck, so no word comes back until the pack runs out.
+ * When the deck is reshuffled, the words of the last board go to the bottom.
+ */
+export function dealWords(roomCode: string, round: number, packId: string, words: string[]): string[] {
+  const boardsPerDeck = Math.floor(words.length / BOARD_SIZE);
+  const deckIndex = Math.floor((round - 1) / boardsPerDeck);
+  const start = ((round - 1) % boardsPerDeck) * BOARD_SIZE;
+  let deck: string[] = [];
+  for (let i = 0; i <= deckIndex; i += 1) {
+    const lastBoard = new Set(deck.slice((boardsPerDeck - 1) * BOARD_SIZE, boardsPerDeck * BOARD_SIZE));
+    const shuffled = shuffleInPlace([...words], mulberry32(seedFromRoom(roomCode, i, packId, words)));
+    deck = [
+      ...shuffled.filter((word) => !lastBoard.has(word)),
+      ...shuffled.filter((word) => lastBoard.has(word)),
+    ];
+  }
+  return deck.slice(start, start + BOARD_SIZE);
+}
+
+/**
+ * Words are deterministic. The key is too by default, which is what local play needs.
+ * The live server passes its own `keyRandom`, because a key derived from the public
+ * room code could be recomputed by any player.
+ */
 export function generateBoard(
   roomCode: string,
   round: number,
   packId: string,
   packWords: string[],
+  keyRandom?: () => number,
 ): GeneratedBoard {
   const words = uniqueNormalizedWords(packWords);
   if (words.length < BOARD_SIZE) {
@@ -27,8 +53,8 @@ export function generateBoard(
   }
 
   const seed = seedFromRoom(roomCode, round, packId, words);
-  const random = mulberry32(seed);
-  const dealt = shuffleInPlace([...words], random).slice(0, BOARD_SIZE);
+  const random = keyRandom ?? mulberry32(seed);
+  const dealt = dealWords(roomCode, round, packId, words);
   const startingTeam: Team = random() < 0.5 ? "red" : "blue";
   const secondTeam: Team = startingTeam === "red" ? "blue" : "red";
 

@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont } from "pdf-lib";
 import type { WordPack } from "@shared/types";
 import { uniqueNormalizedWords } from "@shared/packs";
+import { shuffleInPlace } from "@shared/rng";
 
 const MM = 72 / 25.4;
 const A4_LANDSCAPE = { width: 297 * MM, height: 210 * MM };
@@ -130,10 +131,11 @@ function drawSampleKey(page: PDFPage, originX: number, originY: number, starting
   for (let i = 0; i < 8; i += 1) kinds.push(other);
   for (let i = 0; i < 7; i += 1) kinds.push("neutral");
   kinds.push("hazard");
+  shuffleInPlace(kinds, Math.random);
 
   page.drawText(`${starting.toUpperCase()} STARTS`, {
     x: originX,
-    y: originY + 5 * cell + 16,
+    y: originY + 5 * (cell + 4) + 8,
     size: 12,
     font: bold,
     color: ink,

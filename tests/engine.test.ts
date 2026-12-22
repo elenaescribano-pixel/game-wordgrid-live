@@ -22,6 +22,13 @@ describe("game state machine", () => {
     expect(validateClue(state, "zephyr", 2)).toBeNull();
   });
 
+  it("treats a clue as a board word even without its accent", () => {
+    const words = ["Malasaña", ...Array.from({ length: 24 }, (_, i) => `WORD${i}`)];
+    const state = createGame("TEST", { ...pack, id: "madrid", words });
+    expect(validateClue(state, "malasana", 1)).toMatch(/board/);
+    expect(validateClue(state, "corazón", 1)).toBeNull();
+  });
+
   it("accepts a clue and opens the guessing phase", () => {
     const state = game();
     const result = submitClue(state, state.currentTeam, "zephyr", 2);

@@ -22,6 +22,14 @@ describe("word packs", () => {
     expect(valid.words).toHaveLength(25);
   });
 
+  it("accepts accented letters and rejects ones the PDF cannot draw", () => {
+    const filler = Array.from({ length: 25 }, (_, i) => `WORD${i}`);
+    const pack = validatePack({ name: "Madrid", words: [...filler, "Malasaña", "Nómada", "What’s up"] });
+    expect(pack.ok).toBe(true);
+    expect(pack.words.slice(-3)).toEqual(["MALASAÑA", "NÓMADA", "WHAT'S UP"]);
+    expect(validatePack({ name: "Emoji", words: [...filler, "🍹"] }).ok).toBe(false);
+  });
+
   it("parses imported JSON and reports malformed files", () => {
     const ok = parsePackJson(
       JSON.stringify({
