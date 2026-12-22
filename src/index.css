@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f3c53a;
+  --paper-deep: #e8b423;
+  --ink: #1b140c;
+  --card: #fffdf7;
+  --red: #d7263d;
+  --red-deep: #9e1b2e;
+  --blue: #1f5f99;
+  --blue-deep: #163f68;
+  --neutral: #d9c7a0;
+  --hazard: #1b140c;
+  --line: #1b140c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.28), transparent 32%),
+    linear-gradient(180deg, var(--paper) 0%, var(--paper-deep) 100%);
+  font-family: "Source Sans 3", "Segoe UI", sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.display {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.card-face {
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 rgba(27, 20, 12, 0.18);
+  background-color: var(--card);
+  color: var(--ink);
+}
+
+.card-face:disabled {
+  opacity: 1;
+}
+
+.kind-hidden {
+  background-color: var(--card);
+  color: var(--ink);
+}
+
+.kind-red {
+  background-color: var(--red);
+  color: #fff;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.18) 0 8px,
+    transparent 8px 16px
+  );
+}
+
+.kind-blue {
+  background-color: var(--blue);
+  color: #fff;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1.4px, transparent 1.6px);
+  background-size: 10px 10px;
+}
+
+.kind-neutral {
+  background-color: var(--neutral);
+  color: var(--ink);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(27, 20, 12, 0.08) 0 6px,
+    transparent 6px 12px
+  );
+}
+
+.kind-hazard {
+  background-color: var(--hazard);
+  color: #fff;
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.12) 0 7px,
+    transparent 7px 14px
+  );
+}
