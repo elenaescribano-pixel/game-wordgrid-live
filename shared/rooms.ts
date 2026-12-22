@@ -2,7 +2,7 @@ const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export function generateRoomCode(random: () => number = Math.random): string {
   let code = "";
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < 5; i += 1) {
     code += ALPHABET[Math.floor(random() * ALPHABET.length)]!;
   }
   return code;

@@ -1,6 +1,14 @@
 import type { ConnectionMode } from "@shared/types";
 
-export function ConnectionBadge({ mode, connected }: { mode: ConnectionMode; connected: boolean }) {
+export function ConnectionBadge({
+  mode,
+  connected,
+  reconnecting,
+}: {
+  mode: ConnectionMode;
+  connected: boolean;
+  reconnecting: boolean;
+}) {
   const live = mode === "live" && connected;
   return (
     <span
@@ -9,7 +17,7 @@ export function ConnectionBadge({ mode, connected }: { mode: ConnectionMode; con
       }`}
     >
       <span className={`h-2.5 w-2.5 rounded-full ${live ? "bg-emerald-600" : "bg-amber-700"}`} />
-      {live ? "Live sync" : "Local play"}
+      {live ? "Live sync" : reconnecting ? "Reconnecting…" : "Local play"}
     </span>
   );
 }
